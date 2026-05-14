@@ -13,8 +13,11 @@ export const fetchLyrics = async (
   title: string = '',
   singer: string = ''
 ): Promise<LyricsResponse> => {
-  const { data } = await apiClient.get<LyricsResponse>(`/api/songs/${songNo}/lyrics`, {
-    params: { brand, title, singer },
+  const { data } = await apiClient.post<LyricsResponse>('/api/songs/lyrics', {
+    songNo,
+    brand,
+    title,
+    singer,
   })
   return data
 }

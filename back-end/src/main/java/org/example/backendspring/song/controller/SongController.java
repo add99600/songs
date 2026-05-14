@@ -1,5 +1,7 @@
 package org.example.backendspring.song.controller;
 
+import jakarta.validation.Valid;
+import org.example.backendspring.song.dto.LyricsRequest;
 import org.example.backendspring.song.dto.LyricsResponse;
 import org.example.backendspring.song.dto.PagedSongResponse;
 import org.example.backendspring.song.entity.Song;
@@ -84,16 +86,14 @@ public class SongController {
     }
 
     /**
-     * 곡번호로 가사 조회 (Caffeine 캐시 적용).
+     * 가사 조회 (Caffeine 캐시 적용). title/singer는 액세스 로그 노출 방지를 위해 body로 전달받는다.
      */
-    @GetMapping("/{songNo}/lyrics")
-    public ResponseEntity<LyricsResponse> getLyrics(
-            @PathVariable String songNo,
-            @RequestParam(defaultValue = "tj") String brand,
-            @RequestParam(defaultValue = "") String title,
-            @RequestParam(defaultValue = "") String singer
-    ) {
-        LyricsResponse response = lyricsService.getLyrics(songNo, brand, title, singer);
+    @PostMapping("/lyrics")
+    public ResponseEntity<LyricsResponse> getLyrics(@Valid @RequestBody LyricsRequest request) {
+        String brand = request.getBrand() == null || request.getBrand().isBlank() ? "tj" : request.getBrand();
+        String title = request.getTitle() == null ? "" : request.getTitle();
+        String singer = request.getSinger() == null ? "" : request.getSinger();
+        LyricsResponse response = lyricsService.getLyrics(request.getSongNo(), brand, title, singer);
         return ResponseEntity.ok(response);
     }
 }

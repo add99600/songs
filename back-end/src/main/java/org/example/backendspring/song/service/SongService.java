@@ -6,6 +6,8 @@ import org.example.backendspring.song.entity.Song;
 import org.example.backendspring.song.repository.SongRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -33,6 +35,11 @@ public class SongService {
     private final MongoTemplate mongoTemplate;
     private final MananaKaraokeClient mananaClient;
 
+    /**
+     * Spring AOP 프록시 self-injection. 동일 클래스 내부 호출에서도 @Cacheable이 작동하도록 한다.
+     */
+    private SongService self;
+
     @Value("${song.search.use-mongodb:false}")
     private boolean useMongodb;
 
@@ -46,10 +53,19 @@ public class SongService {
         this.mananaClient = mananaClient;
     }
 
+    @Autowired
+    public void setSelf(@Lazy SongService self) {
+        this.self = self;
+    }
+
     /**
-     * 전체 검색 결과를 캐시한다.
+     * 전체 검색 결과를 캐시한다. null/빈 keyword는 호출 전 분기되므로 캐시 키에서도 안전.
      */
-    @Cacheable(value = "searchResults", key = "#keyword.toLowerCase()")
+    @Cacheable(
+        value = "searchResults",
+        key = "#keyword == null ? '' : #keyword.trim().toLowerCase()",
+        unless = "#result == null || #result.isEmpty()"
+    )
     public List<Song> searchAll(String keyword) {
         if (keyword == null || keyword.isBlank()) {
             return Collections.emptyList();
@@ -69,10 +85,10 @@ public class SongService {
     }
 
     /**
-     * 페이징된 검색 결과를 반환한다.
+     * 페이징된 검색 결과를 반환한다. self 프록시 경유로 @Cacheable이 작동한다.
      */
     public PagedSongResponse searchPaged(String keyword, int page, int size) {
-        List<Song> allResults = searchAll(keyword);
+        List<Song> allResults = self.searchAll(keyword);
         return PagedSongResponse.of(allResults, page, size);
     }
 

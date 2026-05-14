@@ -15,3 +15,8 @@ docs/
 .env
 .env.*
 !.env.example
+
+# Spring Boot 로컬 프로파일 (시크릿 포함)
+application-local.properties
+application-local.yml
+application-local.yaml

@@ -24,7 +24,11 @@ public class LyricsService {
     /**
      * 곡번호, 브랜드, 제목, 가수명으로 가사를 조회한다. 결과는 Caffeine 캐시에 저장된다.
      */
-    @Cacheable(value = "lyrics", key = "#songNo + ':' + #brand", unless = "#result.lyrics == ''")
+    @Cacheable(
+        value = "lyrics",
+        key = "#songNo + ':' + #brand + ':' + (#title == null ? '' : #title) + ':' + (#singer == null ? '' : #singer)",
+        unless = "#result == null || #result.lyrics == null || #result.lyrics.isEmpty()"
+    )
     public LyricsResponse getLyrics(String songNo, String brand, String title, String singer) {
         log.info("가사 조회 (캐시 미스): songNo={}, brand={}, title={}, singer={}", songNo, brand, title, singer);
 

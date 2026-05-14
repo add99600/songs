@@ -59,6 +59,20 @@ public class PlaylistService {
     }
 
     /**
+     * 단일 플레이리스트를 조회한다. 소유자/공개/공유받은 사용자만 접근 가능하다.
+     */
+    public PlaylistResponse getPlaylistById(Long playlistId, Long userId) {
+        Playlist playlist = findPlaylistOrThrow(playlistId);
+        if (!playlist.isPublic() && !playlist.getOwner().getId().equals(userId)) {
+            boolean isShared = playlistShareRepository.existsByPlaylistIdAndSharedWithUserId(playlistId, userId);
+            if (!isShared) {
+                throw new AccessDeniedException("해당 플레이리스트에 대한 권한이 없습니다.");
+            }
+        }
+        return PlaylistResponse.from(playlist);
+    }
+
+    /**
      * 새 플레이리스트를 생성한다.
      */
     @Transactional

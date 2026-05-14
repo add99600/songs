@@ -61,6 +61,7 @@ public class SecurityConfig {
                     .requestMatchers("/oauth2/**").permitAll()
                     .requestMatchers("/login/oauth2/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/songs/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/songs/lyrics").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/playlists/public").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                     .anyRequest().authenticated()

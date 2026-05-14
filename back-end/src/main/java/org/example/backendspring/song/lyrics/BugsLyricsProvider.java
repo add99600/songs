@@ -1,9 +1,13 @@
 package org.example.backendspring.song.lyrics;
 
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
@@ -11,17 +15,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Bugs Music 기반 가사 조회 제공자.
+ * Bugs Music 기반 가사 조회 제공자. Jsoup으로 안전하게 HTML을 파싱한다.
  */
 @Component
 public class BugsLyricsProvider implements LyricsProvider {
 
     private static final Logger log = LoggerFactory.getLogger(BugsLyricsProvider.class);
-    private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    private static final String USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     private static final Pattern TRACK_ID_PATTERN = Pattern.compile("/track/(\\d+)");
-    private static final Pattern XMP_PATTERN = Pattern.compile("<xmp>([\\s\\S]*?)</xmp>", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LYRICS_CONTAINER_PATTERN = Pattern.compile(
-            "lyricsContainer[^>]*>([\\s\\S]*?)</div>", Pattern.CASE_INSENSITIVE);
 
     private final RestClient restClient;
 
@@ -44,7 +46,6 @@ public class BugsLyricsProvider implements LyricsProvider {
         }
 
         try {
-            // 1. 검색
             String query = singer + " " + title;
             String searchHtml = restClient.get()
                     .uri(uriBuilder -> uriBuilder
@@ -58,15 +59,12 @@ public class BugsLyricsProvider implements LyricsProvider {
                 return null;
             }
 
-            // 2. 트랙 ID 추출
-            Matcher trackMatcher = TRACK_ID_PATTERN.matcher(searchHtml);
-            if (!trackMatcher.find()) {
+            String trackId = extractTrackId(searchHtml);
+            if (trackId == null) {
                 log.debug("Bugs 검색 결과에서 트랙 ID를 찾을 수 없음: query={}", query);
                 return null;
             }
-            String trackId = trackMatcher.group(1);
 
-            // 3. 트랙 페이지 조회
             String trackHtml = restClient.get()
                     .uri("/track/" + trackId)
                     .retrieve()
@@ -76,20 +74,10 @@ public class BugsLyricsProvider implements LyricsProvider {
                 return null;
             }
 
-            // 4. 가사 추출 (xmp 태그 우선)
-            Matcher xmpMatcher = XMP_PATTERN.matcher(trackHtml);
-            if (xmpMatcher.find()) {
-                String rawLyrics = xmpMatcher.group(1).trim();
+            String lyrics = extractLyrics(trackHtml);
+            if (lyrics != null && !lyrics.isBlank()) {
                 log.info("Bugs Music 가사 조회 성공: title={}, singer={}", title, singer);
-                return cleanHtmlTags(rawLyrics);
-            }
-
-            // lyricsContainer fallback
-            Matcher containerMatcher = LYRICS_CONTAINER_PATTERN.matcher(trackHtml);
-            if (containerMatcher.find()) {
-                String rawLyrics = containerMatcher.group(1).trim();
-                log.info("Bugs Music 가사 조회 성공: title={}, singer={}", title, singer);
-                return cleanHtmlTags(rawLyrics);
+                return lyrics;
             }
 
             log.debug("Bugs 트랙 페이지에서 가사를 찾을 수 없음: trackId={}", trackId);
@@ -100,15 +88,48 @@ public class BugsLyricsProvider implements LyricsProvider {
         }
     }
 
-    private static String cleanHtmlTags(String text) {
-        if (text == null) return null;
-        return text.replaceAll("<[^>]+>", "")
-                   .replaceAll("&amp;", "&")
-                   .replaceAll("&lt;", "<")
-                   .replaceAll("&gt;", ">")
-                   .replaceAll("&quot;", "\"")
-                   .replaceAll("&#39;", "'")
-                   .replaceAll("&nbsp;", " ")
-                   .trim();
+    /**
+     * Jsoup으로 검색 결과에서 첫 번째 /track/{id} 링크의 ID를 추출한다.
+     */
+    private String extractTrackId(String html) {
+        Document doc = Jsoup.parse(html);
+        Elements links = doc.select("a[href*=/track/]");
+        for (Element link : links) {
+            String href = link.attr("href");
+            Matcher m = TRACK_ID_PATTERN.matcher(href);
+            if (m.find()) {
+                return m.group(1);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Jsoup으로 가사 영역을 추출한다. xmp 태그 우선, lyricsContainer fallback.
+     * <br> 태그는 줄바꿈으로 보존된다.
+     */
+    private String extractLyrics(String html) {
+        Document doc = Jsoup.parse(html);
+
+        Element xmp = doc.selectFirst("xmp");
+        if (xmp != null) {
+            return cleanLyricsHtml(xmp.html());
+        }
+
+        Element container = doc.selectFirst("[id*=lyricsContainer], .lyricsContainer, #lyricsContainer");
+        if (container != null) {
+            return cleanLyricsHtml(container.html());
+        }
+
+        return null;
+    }
+
+    /**
+     * <br>을 줄바꿈으로 변환 후 모든 HTML 태그를 제거하고 엔티티를 디코드한다.
+     */
+    private String cleanLyricsHtml(String html) {
+        if (html == null) return null;
+        String withNewlines = html.replaceAll("(?i)<br\\s*/?>", "\n");
+        return Jsoup.parse(withNewlines).wholeText().trim();
     }
 }

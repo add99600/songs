@@ -6,6 +6,11 @@ export const fetchPlaylists = async (): Promise<Playlist[]> => {
   return data
 }
 
+export const fetchPlaylistById = async (playlistId: number): Promise<Playlist> => {
+  const { data } = await apiClient.get<Playlist>(`/api/playlists/${playlistId}`)
+  return data
+}
+
 export interface CreatePlaylistParams {
   name: string
   description?: string

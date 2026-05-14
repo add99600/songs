@@ -46,6 +46,19 @@ public class PlaylistController {
     }
 
     /**
+     * 단일 플레이리스트 상세 조회 (소유자/공개/공유 사용자만 접근 가능).
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<PlaylistResponse> getPlaylistById(
+            Authentication authentication,
+            @Positive @PathVariable Long id
+    ) {
+        Long userId = (Long) authentication.getPrincipal();
+        PlaylistResponse playlist = playlistService.getPlaylistById(id, userId);
+        return ResponseEntity.ok(playlist);
+    }
+
+    /**
      * 새 플레이리스트를 생성한다.
      */
     @PostMapping

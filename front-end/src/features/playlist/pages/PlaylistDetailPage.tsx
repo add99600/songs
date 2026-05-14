@@ -1,16 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Music2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlaylistSongs } from '@/features/playlist/hooks/usePlaylistSongs'
+import { fetchPlaylistById } from '@/features/playlist/api/playlistApi'
 import type { Playlist } from '@/features/playlist/types'
 
 const PlaylistDetailPage = () => {
   const { playlistId } = useParams<{ playlistId: string }>()
   const navigate = useNavigate()
   const location = useLocation()
-  const playlist = location.state?.playlist as Playlist | undefined
+  const statePlaylist = location.state?.playlist as Playlist | undefined
+  const [playlist, setPlaylist] = useState<Playlist | undefined>(statePlaylist)
 
   const { songs, loading, error, loadSongs } = usePlaylistSongs()
 
@@ -19,6 +21,22 @@ const PlaylistDetailPage = () => {
       loadSongs(Number(playlistId))
     }
   }, [playlistId, loadSongs])
+
+  // 새로고침/딥링크 진입 시 location.state가 비어있으면 서버에서 메타데이터를 가져온다.
+  useEffect(() => {
+    if (!playlistId || playlist) return
+    let cancelled = false
+    fetchPlaylistById(Number(playlistId))
+      .then(data => {
+        if (!cancelled) setPlaylist(data)
+      })
+      .catch(() => {
+        // 권한 없음/없는 ID 등은 무시; 곡 로딩 에러로 충분히 안내됨
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [playlistId, playlist])
 
   return (
     <div className="space-y-6">
