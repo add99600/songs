@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Post,
-  Req,
-  Res,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
@@ -36,8 +27,7 @@ export class AuthController {
     private readonly jwtUtil: JwtUtil,
     config: ConfigService,
   ) {
-    this.frontendRedirectUri =
-      config.get<string>('OAUTH2_REDIRECT_URI') ?? 'http://localhost:5200';
+    this.frontendRedirectUri = config.get<string>('OAUTH2_REDIRECT_URI') ?? 'http://localhost:5200';
   }
 
   // ─── OAuth2 흐름 ──────────────────────────────────────────────────────
@@ -52,10 +42,7 @@ export class AuthController {
   /** Google에서 콜백. req.user에 strategy.validate 결과({userId, email})가 들어있음. */
   @Get('login/oauth2/code/google')
   @UseGuards(GoogleAuthGuard)
-  googleCallback(
-    @Req() req: Request & { user?: { userId?: number } },
-    @Res() res: Response,
-  ): void {
+  googleCallback(@Req() req: Request & { user?: { userId?: number } }, @Res() res: Response): void {
     const userId = req.user?.userId;
     if (typeof userId !== 'number') {
       return res.redirect(`${this.frontendRedirectUri}/login?error=auth_failed`);

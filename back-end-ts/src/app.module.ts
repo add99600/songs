@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { SnakeNamingStrategy } from 'typeorm-naming-strategies';
 import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health/health.controller';
+import { PlaylistsModule } from './playlists/playlists.module';
 import { SongsModule } from './songs/songs.module';
 
 @Module({
@@ -36,6 +37,7 @@ import { SongsModule } from './songs/songs.module';
       }),
     }),
     AuthModule,
+    PlaylistsModule,
     SongsModule,
   ],
   controllers: [HealthController],

@@ -12,7 +12,10 @@ import { AuthService } from '../auth.service';
  */
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
-  constructor(config: ConfigService, private readonly authService: AuthService) {
+  constructor(
+    config: ConfigService,
+    private readonly authService: AuthService,
+  ) {
     const clientID = config.get<string>('GOOGLE_CLIENT_ID');
     const clientSecret = config.get<string>('GOOGLE_CLIENT_SECRET');
     const callbackURL =
