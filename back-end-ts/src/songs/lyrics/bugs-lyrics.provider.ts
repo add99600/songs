@@ -64,7 +64,9 @@ export class BugsLyricsProvider {
       return null;
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      this.logger.warn(`Bugs Music 가사 조회 실패: title=${title}, singer=${singer}, error=${message}`);
+      this.logger.warn(
+        `Bugs Music 가사 조회 실패: title=${title}, singer=${singer}, error=${message}`,
+      );
       return null;
     }
   }
@@ -73,7 +75,9 @@ export class BugsLyricsProvider {
     const { data } = await this.http.get<string>(path, {
       params,
       responseType: 'text',
-      signal: AbortSignal.timeout(BugsLyricsProvider.CONNECT_TIMEOUT_MS + BugsLyricsProvider.READ_TIMEOUT_MS),
+      signal: AbortSignal.timeout(
+        BugsLyricsProvider.CONNECT_TIMEOUT_MS + BugsLyricsProvider.READ_TIMEOUT_MS,
+      ),
     });
     return typeof data === 'string' && data.length > 0 ? data : null;
   }

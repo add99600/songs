@@ -53,7 +53,11 @@ export class SongService {
   }
 
   /** 페이징된 검색 결과 반환. */
-  async searchPaged(keyword: string | undefined, page: number, size: number): Promise<PagedSongResponse> {
+  async searchPaged(
+    keyword: string | undefined,
+    page: number,
+    size: number,
+  ): Promise<PagedSongResponse> {
     const all = await this.searchAll(keyword);
     return PagedSongResponse.of(all, page, size);
   }
@@ -101,7 +105,10 @@ export class SongService {
       const escaped = escapeRegExp(keyword);
       const docs = await this.songModel
         .find({
-          $or: [{ title: { $regex: escaped, $options: 'i' } }, { singer: { $regex: escaped, $options: 'i' } }],
+          $or: [
+            { title: { $regex: escaped, $options: 'i' } },
+            { singer: { $regex: escaped, $options: 'i' } },
+          ],
         })
         .lean<SongDocument[]>()
         .exec();

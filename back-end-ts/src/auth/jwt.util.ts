@@ -18,7 +18,7 @@ export class JwtUtil {
   private static readonly EXPIRATION_SEC = 7 * 24 * 60 * 60;
 
   private readonly secret: Buffer;
-  private readonly algorithm: Algorithm;
+  readonly algorithm: Algorithm;
 
   constructor(config: ConfigService) {
     const secret = config.get<string>('JWT_SECRET');

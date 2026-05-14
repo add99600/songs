@@ -51,7 +51,9 @@ export class MananaKaraokeClient {
   private async fetch(uri: string): Promise<MananaSong[]> {
     try {
       const { data } = await this.http.get<MananaSong[]>(uri, {
-        signal: AbortSignal.timeout(MananaKaraokeClient.CONNECT_TIMEOUT_MS + MananaKaraokeClient.READ_TIMEOUT_MS),
+        signal: AbortSignal.timeout(
+          MananaKaraokeClient.CONNECT_TIMEOUT_MS + MananaKaraokeClient.READ_TIMEOUT_MS,
+        ),
       });
       return Array.isArray(data) ? data : [];
     } catch (e) {

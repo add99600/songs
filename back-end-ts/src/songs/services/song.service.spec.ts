@@ -15,7 +15,9 @@ function makeService(opts: {
   cacheSet?: jest.Mock;
 }): SongService {
   const songModel = {
-    find: opts.mongoFind ?? jest.fn().mockReturnValue({ lean: () => ({ exec: () => Promise.resolve([]) }) }),
+    find:
+      opts.mongoFind ??
+      jest.fn().mockReturnValue({ lean: () => ({ exec: () => Promise.resolve([]) }) }),
     findById:
       opts.findById ??
       jest.fn().mockReturnValue({ lean: () => ({ exec: () => Promise.resolve(null) }) }),
@@ -100,7 +102,9 @@ describe('SongService.searchAll', () => {
     const svc = makeService({ mananaTitle, mananaSinger });
 
     const r = await svc.searchAll('IU');
-    expect(r).toEqual([{ no: '7', singer: 'IU', title: undefined, brand: undefined, releaseDate: undefined }]);
+    expect(r).toEqual([
+      { no: '7', singer: 'IU', title: undefined, brand: undefined, releaseDate: undefined },
+    ]);
     expect(mananaTitle).toHaveBeenCalled();
     expect(mananaSinger).toHaveBeenCalled();
   });
@@ -115,7 +119,9 @@ describe('SongService.searchAll', () => {
 
     await svc.searchAll('a.b*c');
 
-    const filter = capturedFilter as { $or: Array<{ title?: { $regex: string }; singer?: { $regex: string } }> };
+    const filter = capturedFilter as {
+      $or: Array<{ title?: { $regex: string }; singer?: { $regex: string } }>;
+    };
     const titleRegex = filter.$or[0].title?.$regex;
     expect(titleRegex).toBe('a\\.b\\*c');
   });
