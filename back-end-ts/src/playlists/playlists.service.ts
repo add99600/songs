@@ -106,10 +106,7 @@ export class PlaylistsService {
 
   // ─── Playlist Songs ────────────────────────────────────────────────
 
-  async getSongsByPlaylistId(
-    playlistId: number,
-    userId: number,
-  ): Promise<PlaylistSongResponse[]> {
+  async getSongsByPlaylistId(playlistId: number, userId: number): Promise<PlaylistSongResponse[]> {
     const playlist = await this.findPlaylistOrThrow(playlistId);
     await this.verifyReadAccess(playlist, userId);
 
